@@ -25,21 +25,40 @@ class VectorStore:
         self.vectors = np.empty((0, dim), dtype=np.float32)
         self._id_to_index: dict[str, int] = {}
 
-    def add(self, id: str, vector: list[float], metadata: dict[str, Any] | None = None) -> None:
-        """Store one vector (normalized to length 1) under a unique ID."""
-        if id in self._id_to_index:
-            raise ValueError(f"ID already exists: {id}")
-
+    def _normalize(self, vector:list[float]) -> np.ndarray:
+        """Convert to a float32 array, check its shape, and scale it to length 1."""
         vec = np.asarray(vector, dtype=np.float32)
         if vec.shape != (self.dim,):
             raise ValueError(f"Expected shape ({self.dim},), got {vec.shape}")
 
         norm = np.linalg.norm(vec)
         if norm == 0:
-            raise ValueError("Cannot add a zero vector")
+            raise ValueError("Cannot normalize a zero vector")
         vec = vec / norm
+        return vec
+
+    def add(self, id: str, vector: list[float], metadata: dict[str, Any] | None = None) -> None:
+        """Store one vector (normalized to length 1) under a unique ID."""
+        if id in self._id_to_index:
+            raise ValueError(f"ID already exists: {id}")
+
+        vec = self._normalize(vector)
 
         self._id_to_index[id] = len(self.ids)
         self.ids.append(id)
         self.metadata.append(metadata or {})
         self.vectors = np.vstack([self.vectors, vec])
+
+
+    def search(self, query: list[float], k: int = 5) -> list[tuple[str, float, dict[str, Any]]]:
+        """Return the k most similar items as (id, score, metadata), best first."""
+        if len(self.ids) == 0:
+            return []
+
+        q = self._normalize(query)
+    
+        scores = self.vectors @ q
+        k = min(k, len(self.ids))
+        top = np.argsort(-scores)[:k]
+
+        return [(self.ids[i], float(scores[i]), self.metadata[i]) for i in top]
