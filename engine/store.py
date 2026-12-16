@@ -1,0 +1,45 @@
+"""Brute-force vector storage and search (Stage 1)."""
+
+from typing import Any
+
+import numpy as np
+
+
+def cosine_similarity(a: np.ndarray, b: np.ndarray) -> float:
+    """Return the cosine of the angle between a and b (from -1 to 1)."""
+    norm_a = np.linalg.norm(a)
+    norm_b = np.linalg.norm(b)
+    if norm_a == 0 or norm_b == 0:
+        raise ValueError("Cosine similarity is undefined for zero vectors")
+    return float(np.dot(a, b) / (norm_a * norm_b))
+
+
+class VectorStore:
+    """Holds vectors with IDs and metadata, and finds the most similar ones."""
+
+    def __init__(self, dim: int) -> None:
+        """Create an empty store for vectors with `dim` numbers each."""
+        self.dim = dim
+        self.ids: list[str] = []
+        self.metadata: list[dict[str, Any]] = []
+        self.vectors = np.empty((0, dim), dtype=np.float32)
+        self._id_to_index: dict[str, int] = {}
+
+    def add(self, id: str, vector: list[float], metadata: dict[str, Any] | None = None) -> None:
+        """Store one vector (normalized to length 1) under a unique ID."""
+        if id in self._id_to_index:
+            raise ValueError(f"ID already exists: {id}")
+
+        vec = np.asarray(vector, dtype=np.float32)
+        if vec.shape != (self.dim,):
+            raise ValueError(f"Expected shape ({self.dim},), got {vec.shape}")
+
+        norm = np.linalg.norm(vec)
+        if norm == 0:
+            raise ValueError("Cannot add a zero vector")
+        vec = vec / norm
+
+        self._id_to_index[id] = len(self.ids)
+        self.ids.append(id)
+        self.metadata.append(metadata or {})
+        self.vectors = np.vstack([self.vectors, vec])

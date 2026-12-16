@@ -4,3 +4,4 @@ data/
 *.npy
 *.bin
 .env
+.DS_Store
