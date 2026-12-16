@@ -19,6 +19,12 @@
 7. **Define jargon.** When you use a new term (recall, embedding, heap, ef, etc.), define it in one sentence the first time.
 8. **Python teaching.** When code uses Python features I may not know (list comprehensions, `heapq`, NumPy broadcasting, dataclasses, type hints), briefly explain them.
 
+### Pacing (2-week deadline)
+
+- **Full teach mode** (all steps above) only for interview-critical topics: cosine similarity and normalization, O(N·d), the neighbor graph and greedy/beam search, HNSW (layers, random layer assignment, insert, search, neighbor selection, M / ef tradeoffs), recall@k and latency measurement, and the binary file format (briefly).
+- **Fast mode** for everything else (`add_many`-style helpers, edge-case tests, input validation, refactors, Python syntax details, data loaders, embedding scripts): write the code, explain it in 2–3 lines, ask at most one check question, no exercises.
+- Prefer **one combined quiz per step** over many back-and-forth rounds.
+
 ### Boilerplate: just write it
 
 FastAPI setup, React/Vite scaffolding, config files, Docker, CI, plotting scripts. Write these directly with a short summary; no quiz needed.
