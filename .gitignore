@@ -4,3 +4,5 @@ data/
 *.npy
 *.bin
 .env
+.DS_Store
+.pytest_cache/
