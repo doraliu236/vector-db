@@ -39,16 +39,34 @@ class VectorStore:
 
     def add(self, id: str, vector: list[float], metadata: dict[str, Any] | None = None) -> None:
         """Store one vector (normalized to length 1) under a unique ID."""
-        if id in self._id_to_index:
-            raise ValueError(f"ID already exists: {id}")
+        self.add_many([id], [vector], [metadata])
 
-        vec = self._normalize(vector)
+    def add_many(
+        self,
+        ids: list[str],
+        vectors: list[list[float]],
+        metadatas: list[dict[str, Any] | None] | None = None,
+    ) -> None:
+        """Store a batch of vectors at once, growing the matrix only one time."""
+        if metadatas is None:
+            metadatas = [None] * len(ids)
+        if not (len(ids) == len(vectors) == len(metadatas)):
+            raise ValueError("ids, vectors and metadatas must have the same length")
+        if len(set(ids)) != len(ids):
+            raise ValueError("Duplicate IDs within the batch")
+        for id in ids:
+            if id in self._id_to_index:
+                raise ValueError(f"ID already exists: {id}")
 
-        self._id_to_index[id] = len(self.ids)
-        self.ids.append(id)
-        self.metadata.append(metadata or {})
-        self.vectors = np.vstack([self.vectors, vec])
+        if not ids:
+            return
+        new_rows = np.stack([self._normalize(v) for v in vectors])
 
+        for id, meta in zip(ids, metadatas):
+            self._id_to_index[id] = len(self.ids)
+            self.ids.append(id)
+            self.metadata.append(meta or {})
+        self.vectors = np.vstack([self.vectors, new_rows])
 
     def search(self, query: list[float], k: int = 5) -> list[tuple[str, float, dict[str, Any]]]:
         """Return the k most similar items as (id, score, metadata), best first."""
