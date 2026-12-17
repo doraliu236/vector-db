@@ -6,14 +6,19 @@
   <title>Museum search</title>
   <style>
     :root {
-      --bg: #faf9f7; --surface: #ffffff; --text: #1c1b19; --muted: #6b6862;
-      --border: #e4e1dc; --accent: #8a3b12; --accent-text: #ffffff;
+      --bg: #f3f8fc; --surface: #ffffff; --text: #0b1d3a; --muted: #4a5d7a;
+      --border: #d3e1ee; --accent: #0b2a55; --accent-text: #ffffff; --highlight: #0891b2;
     }
+    /* Dark colors apply when the system is dark (unless the user picked light), or when the user picked dark. */
     @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #161514; --surface: #1f1e1c; --text: #ecebe8; --muted: #9c9891;
-        --border: #34322f; --accent: #e08a5b; --accent-text: #161514;
+      :root:not([data-theme="light"]) {
+        --bg: #061226; --surface: #0b1c36; --text: #e4f0fb; --muted: #8ba3c4;
+        --border: #1b3358; --accent: #22d3ee; --accent-text: #061226; --highlight: #22d3ee;
       }
+    }
+    :root[data-theme="dark"] {
+      --bg: #061226; --surface: #0b1c36; --text: #e4f0fb; --muted: #8ba3c4;
+      --border: #1b3358; --accent: #22d3ee; --accent-text: #061226; --highlight: #22d3ee;
     }
     * { box-sizing: border-box; }
     body {
@@ -28,7 +33,7 @@
       flex: 1; min-width: 0; padding: 12px 14px; font: inherit; color: var(--text);
       background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
     }
-    input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+    input:focus { outline: 2px solid var(--highlight); outline-offset: 1px; }
     button {
       padding: 12px 18px; font: inherit; font-weight: 600; cursor: pointer;
       background: var(--accent); color: var(--accent-text); border: 0; border-radius: 8px;
@@ -42,17 +47,34 @@
     ol { list-style: none; padding: 0; margin: 0; }
     li { padding: 14px 0; border-top: 1px solid var(--border); display: flex; gap: 16px; }
     .score {
-      flex: none; width: 3.25rem; text-align: right; color: var(--muted);
+      flex: none; width: 3.25rem; text-align: right; color: var(--highlight); font-weight: 600;
       font-variant-numeric: tabular-nums; font-size: 0.875rem; padding-top: 2px;
     }
     .title { font-weight: 600; color: var(--text); text-decoration: none; }
-    .title:hover { color: var(--accent); text-decoration: underline; }
+    .title:hover { color: var(--highlight); text-decoration: underline; }
     .meta { color: var(--muted); font-size: 0.875rem; overflow-wrap: anywhere; }
+    header { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .theme-toggle {
+      flex: none; width: 40px; height: 40px; padding: 0; font-size: 1.125rem; line-height: 1;
+      background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 999px;
+    }
+    .theme-toggle:hover { border-color: var(--highlight); }
+    .theme-toggle:focus-visible { outline: 2px solid var(--highlight); outline-offset: 2px; }
   </style>
+  <script>
+    // Apply a saved choice before the page draws, so it doesn't flash the wrong theme.
+    try {
+      const saved = localStorage.getItem("theme");
+      if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+    } catch (e) {}
+  </script>
 </head>
 <body>
 <main>
-  <h1>Museum search</h1>
+  <header>
+    <h1>Museum search</h1>
+    <button type="button" class="theme-toggle" id="theme-toggle"></button>
+  </header>
   <p class="sub">Search 20,000 public-domain works from The Met by meaning, not just keywords.</p>
 
   <form id="form">
@@ -70,6 +92,25 @@
   const input = document.getElementById("q");
   const status = document.getElementById("status");
   const list = document.getElementById("results");
+
+  // Light/dark toggle: starts from the saved choice, else the system setting.
+  const toggle = document.getElementById("theme-toggle");
+  const systemDark = window.matchMedia("(prefers-color-scheme: dark)");
+  const currentTheme = () => document.documentElement.dataset.theme || (systemDark.matches ? "dark" : "light");
+  function renderToggle() {
+    const dark = currentTheme() === "dark";
+    toggle.textContent = dark ? "☀️" : "🌙";
+    toggle.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+    toggle.title = toggle.getAttribute("aria-label");
+  }
+  toggle.addEventListener("click", () => {
+    const next = currentTheme() === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem("theme", next); } catch (e) {}
+    renderToggle();
+  });
+  systemDark.addEventListener("change", renderToggle);
+  renderToggle();
 
   for (const ex of ["stormy sea with ships", "melancholy night", "a cat", "golden armor", "Japanese mountain landscape"]) {
     const b = document.createElement("button");
