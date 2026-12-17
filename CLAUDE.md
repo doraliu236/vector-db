@@ -89,7 +89,11 @@ Always tell me which stage we're on. Each stage must work end to end before movi
 | 4. Full HNSW | Random layer assignment, top-down search, neighbor selection, insert | The HNSW algorithm, parameters M / ef_construction / ef_search | 9–11 |
 | 5. Benchmarks + visualizer | Recall@k and latency vs brute force and FAISS; charts; animated layer-by-layer search view | Measuring tradeoffs, presenting results | 12–14 |
 
-**Stretch goals (only if ahead):** disk persistence improvements, metadata-filtered search, deletes, Numba speedup of distance math, concurrency.
+**Priority: this is a technical project.** The engine, tests and benchmarks come first. UI is the cherry on top that leaves recruiters with a lasting impression; it must never turn this into a design project. Time-box UI work, do it only after the stage's technical work is done, and never let it delay HNSW or the benchmarks.
+
+**Stage 5 visualizer idea (only after the benchmarks are done):** a 3D map of the artworks. UMAP reduces each embedding to 3D coordinates, rendered in the browser with Three.js as a point cloud colored by type, with cluster labels; a search query flies to where it lands and lights up its results. The HNSW layers can stack vertically so a search can be animated descending through them. Inspiration screenshots are in `inspiration/` (local only, gitignored): a glowing node-and-edge graph and soft labeled clusters. They are a reference for the 3D aesthetic only; Dora will design her own unique look.
+
+**Stretch goals (only if ahead):** hybrid search (keyword + vector, fixes name queries like "van gogh"), a stronger embedding model, disk persistence improvements, metadata-filtered search, deletes, Numba speedup of distance math, concurrency.
 
 **Fallback:** if behind schedule, finishing Stage 3 well is better than Stage 4 half-done.
 
