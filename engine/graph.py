@@ -1,5 +1,7 @@
 """Single-layer neighbor graph for approximate nearest-neighbor search (Stage 3)."""
 
+import heapq
+
 import numpy as np
 
 
@@ -34,3 +36,57 @@ def make_undirected(neighbors: list[list[int]]) -> list[list[int]]:
                 result[j].append(i)
                 linked[j].add(i)
     return result
+
+
+def greedy_search(vectors: np.ndarray, neighbors: list[list[int]], query: np.ndarray, entry: int = 0) -> list[int]:
+    """Walk from `entry` to whichever neighbor is more similar to the query, until none is.
+
+    Returns the path of visited nodes; the last one is the answer.
+    """
+    current = entry
+    current_sim = float(vectors[current] @ query)
+    path = [current]
+    while True:
+        best, best_sim = current, current_sim
+        for j in neighbors[current]:
+            sim = float(vectors[j] @ query)
+            if sim > best_sim:
+                best, best_sim = j, sim
+        if best == current:
+            return path              # no neighbor is closer: stop here
+        current, current_sim = best, best_sim
+        path.append(current)
+
+
+def beam_search(
+    vectors: np.ndarray,
+    neighbors: list[list[int]],
+    query: np.ndarray,
+    k: int = 10,
+    ef: int = 50,
+    entry: int = 0,
+) -> list[tuple[int, float]]:
+    """Explore the graph keeping the `ef` best nodes found so far; return the top k as (node, similarity)."""
+    ef = max(ef, k)                                   # can't return k results while keeping fewer than k
+    entry_sim = float(vectors[entry] @ query)
+    candidates = [(-entry_sim, entry)]                # min-heap on -sim: most similar candidate on top
+    results = [(entry_sim, entry)]                    # min-heap on sim: least similar result on top
+    visited = {entry}
+
+    while candidates:
+        neg_sim, node = heapq.heappop(candidates)
+        if -neg_sim < results[0][0] and len(results) >= ef:
+            break                                     # best remaining candidate can't beat our worst result
+        for nbr in neighbors[node]:
+            if nbr in visited:
+                continue
+            visited.add(nbr)
+            sim = float(vectors[nbr] @ query)
+            if len(results) < ef or sim > results[0][0]:
+                heapq.heappush(candidates, (-sim, nbr))
+                heapq.heappush(results, (sim, nbr))
+                if len(results) > ef:
+                    heapq.heappop(results)            # drop the least similar result
+
+    best = sorted(results, reverse=True)[:k]          # most similar first
+    return [(node, sim) for sim, node in best]
